@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise — College Project Presentation</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --cyan: #06b6d4;
+      --emerald: #059669;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --bg-light: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: var(--slate-900);
+      height: 100%;
+    }
+    .deck-toolbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 54px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      color: #f8fafc;
+      z-index: 50;
+    }
+    .deck-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; }
+    .deck-badge {
+      background: rgba(79, 70, 229, 0.25);
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      color: #a5b4fc;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: #334155; }
+    .ctrl-btn.primary { background: var(--primary); border-color: var(--primary); }
+    .slide-counter { font-size: 0.85rem; color: #94a3b8; min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    .stage-wrapper {
+      padding: 74px 20px 28px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1160px;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-light);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      position: relative;
+      padding: 42px 48px 38px;
+      flex-direction: column;
+    }
+    .slide.active { display: flex; }
+    .slide.dark { background: var(--slate-900); color: #ffffff; }
+    .top-bar-accent {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, var(--primary), var(--cyan));
+    }
+
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .slide-title {
+      font-size: clamp(1.4rem, 2.5vw, 2.05rem);
+      font-weight: 800;
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--slate-200);
+      letter-spacing: -0.02em;
+    }
+    .slide-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--slate-500);
+      margin-top: 12px;
+    }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; height: 100%; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .split-left-wide { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 22px; height: 100%; align-items: center; }
+    .split-right-wide { display: grid; grid-template-columns: 0.85fr 1.35fr; gap: 22px; height: 100%; align-items: center; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.02rem; color: var(--slate-900); }
+    .card p { margin: 0; font-size: 0.88rem; color: var(--slate-700); line-height: 1.48; }
+    .card-accent { border-top: 4px solid var(--primary); }
+    .prob-card { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .prob-card h4 { margin: 0 0 4px; color: #991b1b; font-size: 0.95rem; }
+    .prob-card p { margin: 0; color: #475569; font-size: 0.85rem; }
+    .sol-card { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .sol-card h4 { margin: 0 0 4px; color: #065f46; font-size: 0.95rem; }
+    .sol-card p { margin: 0; color: #475569; font-size: 0.85rem; }
+
+    .img-frame {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .img-frame img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+    }
+    .img-caption { font-size: 0.76rem; color: var(--slate-500); font-weight: 600; margin-top: 8px; }
+
+    .hero-pill {
+      display: inline-block;
+      background: #312e81;
+      border: 1px solid #4f46e5;
+      color: #a5b4fc;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .hero-title { font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 900; margin: 0 0 6px; letter-spacing: -0.03em; }
+    .hero-sub { font-size: clamp(1.1rem, 1.8vw, 1.45rem); color: #38bdf8; font-weight: 700; margin: 0 0 18px; }
+    .hero-desc { color: #cbd5e1; font-size: 0.96rem; line-height: 1.6; margin-bottom: 24px; }
+    .tag-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-tag { padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; color: #ffffff; background: var(--primary); }
+    .hero-tag.teal { background: #0f766e; }
+    .hero-tag.dark { background: #1e293b; border: 1px solid #334155; }
+
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 32px; border-radius: 8px;
+      color: #fff; font-weight: 800; font-size: 0.9rem; margin-bottom: 14px;
+    }
+    .bullet-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .bullet-list li { font-size: 0.9rem; color: var(--slate-700); line-height: 1.48; }
+    .closing-banner {
+      background: var(--slate-900);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      margin-top: 18px;
+    }
+    .closing-banner h3 { margin: 0 0 6px; font-size: 1.5rem; }
+    .closing-banner p { margin: 0; color: #38bdf8; font-size: 0.9rem; }
+
+    @media (max-width: 900px) {
+      .slide { aspect-ratio: auto; padding: 24px; }
+      .grid-2, .grid-3, .grid-4, .split-left-wide, .split-right-wide { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      .deck-toolbar { display: none !important; }
+      .stage-wrapper { padding: 0; display: block; }
+      .slide { display: flex !important; page-break-after: always; box-shadow: none; border: 1px solid #cbd5e1; margin: 0 auto 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-toolbar">
+    <div class="deck-brand">
+      <span>SpendWise Presentation</span>
+      <span class="deck-badge">College Project</span>
+    </div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" id="prev-btn">‹ Prev</button>
+      <span class="slide-counter" id="slide-counter">1 / 10</span>
+      <button type="button" class="ctrl-btn" id="next-btn">Next ›</button>
+      <button type="button" class="ctrl-btn primary" id="fs-btn">⛶ Present</button>
+      <button type="button" class="ctrl-btn" onclick="window.print()">🖨️ PDF</button>
+    </div>
+  </header>
+
+  <main class="stage-wrapper" id="stage">
+    <!-- SLIDE 1 -->
+    <section class="slide dark active">
+      <div class="slide-body">
+        <div class="grid-2">
+          <div>
+            <span class="hero-pill">COLLEGE PROJECT PRESENTATION</span>
+            <h1 class="hero-title">SpendWise</h1>
+            <p class="hero-sub">Monthly Expense Tracker &amp; Savings Insights</p>
+            <p class="hero-desc">
+              A full-stack, responsive web application that tracks daily expenses, authenticates users with a local database,
+              and generates automated month-end spending &amp; savings reports.
+            </p>
+            <div class="tag-row">
+              <span class="hero-tag">Full-Stack Web</span>
+              <span class="hero-tag teal">Local IndexedDB</span>
+              <span class="hero-tag dark">100% Responsive</span>
+            </div>
+          </div>
+          <div class="img-frame" style="background:#1e293b; border-color:#334155;">
+            <img src="assets/slides/hero.jpg" alt="SpendWise 3D Fintech Illustration" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">01 / Motivation</div>
+      <h2 class="slide-title">Why SpendWise? Solving Everyday Expense Tracking</h2>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div>
+            <h3 style="color:#dc2626; margin:0 0 12px;">The Problem</h3>
+            <div class="prob-card"><h4>Scattered Transactions</h4><p>Students &amp; earners pay via UPI, cash, and cards — making it hard to see where money actually went.</p></div>
+            <div class="prob-card"><h4>No Month-End Clarity</h4><p>Without a monthly summary, people only realize they overspent after their bank balance drops.</p></div>
+            <div class="prob-card"><h4>Complex or Invasive Apps</h4><p>Many finance apps require bank linking, ads, or cluttered dashboards that discourage daily use.</p></div>
+          </div>
+          <div>
+            <h3 style="color:#059669; margin:0 0 12px;">The SpendWise Solution</h3>
+            <div class="sol-card"><h4>Unified Monthly Ledger</h4><p>Log every expense in seconds with category, payment method, search, filters, and instant editing.</p></div>
+            <div class="sol-card"><h4>Automated Month-End Report</h4><p>Instantly highlights what you spent the most on, your biggest expense, and net savings vs. goal.</p></div>
+            <div class="sol-card"><h4>Private &amp; Zero-Friction</h4><p>Clean modern UI with secure local login and 100% on-device IndexedDB storage — fast and private.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>2 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">02 / Capabilities</div>
+      <h2 class="slide-title">What the Website Does — Core Features</h2>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card card-accent"><h3>🔒 Secure Login &amp; Logout</h3><p>User registration, login, salted SHA-256 password hashing, and persistent session handling.</p></div>
+          <div class="card card-accent" style="border-top-color:#06b6d4"><h3>🧾 Expense CRUD Ledger</h3><p>Add, edit, delete, search, filter by category/payment method, and sort transactions effortlessly.</p></div>
+          <div class="card card-accent" style="border-top-color:#8b5cf6"><h3>📊 Interactive SVG Charts</h3><p>Zero-dependency Category Donut Chart &amp; Daily Spending Trend Bar Chart with hover tooltips.</p></div>
+          <div class="card card-accent" style="border-top-color:#059669"><h3>🏆 Month-End Savings Report</h3><p>Shows top spending category, biggest expense, daily burn rate, savings rate, and printable PDF/CSV.</p></div>
+          <div class="card card-accent" style="border-top-color:#d97706"><h3>💾 Local Database &amp; Backup</h3><p>Persistent IndexedDB storage (users, expenses, budgets) with JSON backup export and restore.</p></div>
+          <div class="card card-accent" style="border-top-color:#ec4899"><h3>📱 Responsive &amp; Dark Mode</h3><p>Adapts seamlessly across desktop, tablet, and mobile screens with a Light/Dark theme toggle.</p></div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>3 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">03 / Architecture</div>
+      <h2 class="slide-title">Full-Stack Architecture &amp; Technology Stack</h2>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div style="display:grid; gap:14px;">
+            <div class="card"><h3 style="color:#4f46e5">1. Presentation Layer (Frontend UI)</h3><p>HTML5 Semantic SPA, CSS3 Grid/Flexbox Design System (Light &amp; Dark themes), and Interactive SVG Charts (<code>charts.js</code>).</p></div>
+            <div class="card"><h3 style="color:#0284c7">2. Application, Auth &amp; Analytics Layer</h3><p>Modular Vanilla JS (<code>app.js</code>, <code>auth.js</code>): SHA-256 salted password hashing, session management, real-time KPI &amp; month-end insights engine.</p></div>
+            <div class="card"><h3 style="color:#059669">3. Data Persistence &amp; Server Layer</h3><p>Local IndexedDB (<code>SpendWiseLocalDB</code>) with 3 indexed object stores, JSON/CSV export, plus a local HTTP server (<code>start-server.ps1</code> / <code>start.bat</code>).</p></div>
+          </div>
+          <div class="img-frame">
+            <img src="assets/slides/arch.jpg" alt="Full-Stack Architecture" />
+            <div class="img-caption">Client UI → Auth &amp; Analytics Engine → Local IndexedDB</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>4 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">04 / User Journey</div>
+      <h2 class="slide-title">How SpendWise Works — 4 Simple Steps</h2>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card">
+            <span class="step-badge" style="background:#4f46e5">01</span>
+            <h3>Register / Log In</h3>
+            <p>Create an account with currency &amp; monthly income. Credentials are hashed with SHA-256 and saved locally.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge" style="background:#0284c7">02</span>
+            <h3>Log Expenses</h3>
+            <p>Add expenses with title, amount, category, date, and payment method — or load sample data in one click.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge" style="background:#8b5cf6">03</span>
+            <h3>Track Visually</h3>
+            <p>Overview updates KPIs, budget progress bar, Category Donut Chart, and Daily Spending Trend automatically.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge" style="background:#059669">04</span>
+            <h3>Month-End Report</h3>
+            <p>See what you spent most on, net savings vs. goal, daily burn rate, and export CSV or print PDF.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>5 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">05 / Live Demo Reference</div>
+      <h2 class="slide-title">User Authentication &amp; Session Security</h2>
+      <div class="slide-body">
+        <div class="split-right-wide">
+          <div class="card">
+            <h3 style="color:#4f46e5; margin-bottom:14px;">Secure Local Access</h3>
+            <ul class="bullet-list">
+              <li><strong>Register &amp; Login Tabs:</strong> Clean, distraction-free onboarding in under 10 seconds.</li>
+              <li><strong>Salted SHA-256 Hashing:</strong> Passwords are never stored in plain text inside IndexedDB.</li>
+              <li><strong>Multi-User Isolation:</strong> Each user only sees their own budgets and expenses.</li>
+              <li><strong>Clean Logout:</strong> Clears active session and resets forms immediately.</li>
+            </ul>
+          </div>
+          <div class="img-frame">
+            <img src="assets/slides/login.png" alt="Login Screen Screenshot" />
+            <div class="img-caption">Live Screenshot: SpendWise Authentication Screen</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>6 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">06 / Live Demo Reference</div>
+      <h2 class="slide-title">Smart Dashboard &amp; Interactive Charts</h2>
+      <div class="slide-body">
+        <div class="split-left-wide">
+          <div class="img-frame">
+            <img src="assets/slides/dash.png" alt="Overview Dashboard Screenshot" />
+            <div class="img-caption">Live Screenshot: Overview Dashboard with Sample Monthly Data</div>
+          </div>
+          <div class="card">
+            <h3 style="color:#4f46e5; margin-bottom:14px;">At-a-Glance Clarity</h3>
+            <ul class="bullet-list">
+              <li><strong>4 Live KPI Cards:</strong> Income, Total Spent (% of budget), Net Savings, and Savings Rate.</li>
+              <li><strong>Month-End Highlights:</strong> Immediately shows Spent Most On, Biggest Expense, and Goal Status.</li>
+              <li><strong>Category Donut Chart:</strong> Interactive SVG breakdown across 10 spending categories.</li>
+              <li><strong>Daily Trend Bar Chart:</strong> Highlights peak spending day and daily average.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>7 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">07 / Live Demo Reference</div>
+      <h2 class="slide-title">Month-End Report — Top Spend &amp; Savings Verdict</h2>
+      <div class="slide-body">
+        <div class="split-right-wide">
+          <div class="card">
+            <h3 style="color:#059669; margin-bottom:14px;">Automated Insights</h3>
+            <ul class="bullet-list">
+              <li><strong>Executive Summary Banner:</strong> Shows Total Income, Total Spent, Net Saved, and Savings Rate.</li>
+              <li><strong>Where You Spent Most:</strong> Ranks every category by total amount and percentage share.</li>
+              <li><strong>Actionable Verdict:</strong> Evaluates budget discipline, daily burn rate, and savings goal progress.</li>
+              <li><strong>One-Click Export:</strong> Download as CSV or Print / Save as a clean PDF report.</li>
+            </ul>
+          </div>
+          <div class="img-frame">
+            <img src="assets/slides/report.png" alt="Month-End Report Screenshot" />
+            <div class="img-caption">Live Screenshot: Month-End Financial Summary &amp; Insights</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>8 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">08 / Engineering</div>
+      <h2 class="slide-title">Local Database Schema &amp; Responsive Design</h2>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:#4f46e5; margin-bottom:14px;">IndexedDB Schema (SpendWiseLocalDB)</h3>
+            <ul class="bullet-list">
+              <li><strong>users store:</strong> <code>id</code> (PK), <code>fullName</code>, <code>email</code> (unique), <code>salt</code>, <code>passwordHash</code>, <code>currency</code>, <code>defaultIncome</code>.</li>
+              <li><strong>expenses store:</strong> <code>id</code> (PK), <code>userId</code>, <code>title</code>, <code>amount</code>, <code>category</code>, <code>date</code>, <code>monthKey</code>, <code>paymentMethod</code>.</li>
+              <li><strong>budgets store:</strong> <code>id</code> (PK = <code>userId_monthKey</code>), <code>monthlyIncome</code>, <code>monthlyBudget</code>, <code>savingsGoal</code>.</li>
+              <li style="color:#059669"><strong>Backup &amp; Portability:</strong> Full JSON export/import &amp; CSV export built in.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3 style="color:#0284c7; margin-bottom:14px;">Responsive Across All Resolutions</h3>
+            <ul class="bullet-list">
+              <li><strong>Desktop (&ge;1080px):</strong> Fixed sidebar navigation, 4-column KPI grid, 2-column charts, and full ledger table.</li>
+              <li><strong>Tablet (820px – 1080px):</strong> Adaptive 2-column KPIs and stacked chart panels.</li>
+              <li><strong>Mobile (&lt;820px):</strong> Fixed bottom navigation bar, card-based expense list, and zero horizontal overflow (verified at 390×844).</li>
+              <li style="color:#4f46e5"><strong>Accessibility &amp; Polish:</strong> Light/Dark mode toggle + print-optimized stylesheet.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>9 / 10</span></div>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide">
+      <div class="top-bar-accent"></div>
+      <div class="kicker">09 / Conclusion</div>
+      <h2 class="slide-title">Project Summary, Future Scope &amp; Q&amp;A</h2>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="color:#059669; margin-bottom:12px;">What We Achieved</h3>
+            <ul class="bullet-list">
+              <li>✓ Complete user authentication (Register, Login, Logout).</li>
+              <li>✓ Persistent local IndexedDB database with backup/restore.</li>
+              <li>✓ Automated month-end top spend &amp; savings analytics.</li>
+              <li>✓ Modern, uncluttered, responsive UI across all devices.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3 style="color:#4f46e5; margin-bottom:12px;">Future Enhancements</h3>
+            <ul class="bullet-list">
+              <li>→ Optional Cloud Sync (Node.js / PostgreSQL) for multi-device sync.</li>
+              <li>→ Recurring bills &amp; automated monthly reminder alerts.</li>
+              <li>→ AI-powered receipt OCR scanning &amp; smart budget tips.</li>
+              <li>→ Shared group/roommate expense splitting.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="closing-banner">
+          <h3>Thank You! Questions &amp; Live Demo</h3>
+          <p>SpendWise — Built with HTML5, CSS3, Vanilla JS, SVG Charts &amp; Local IndexedDB</p>
+        </div>
+      </div>
+      <div class="slide-footer"><span>SpendWise — Full-Stack College Project</span><span>10 / 10</span></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('slide-counter');
+      let index = 0;
+
+      function showSlide(i) {
+        index = (i + slides.length) % slides.length;
+        slides.forEach((s, idx) => s.classList.toggle('active', idx === index));
+        counter.textContent = `${index + 1} / ${slides.length}`;
+      }
+
+      document.getElementById('prev-btn').addEventListener('click', () => showSlide(index - 1));
+      document.getElementById('next-btn').addEventListener('click', () => showSlide(index + 1));
+      document.getElementById('fs-btn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); showSlide(index + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); showSlide(index - 1); }
+        if (e.key.toLowerCase() === 'f') { document.getElementById('fs-btn').click(); }
+      });
+    })();
+  </script>
+</body>
+</html>

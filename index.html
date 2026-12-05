@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise — Monthly Expense Tracker &amp; Savings Insights</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTHENTICATION VIEW ==================== -->
+  <section id="auth-view" class="auth-view" hidden>
+    <div class="auth-shell">
+      <div class="auth-brand-panel">
+        <div class="brand-logo-lg">
+          <span class="logo-mark">S</span>
+          <span class="logo-text">SpendWise</span>
+        </div>
+        <h1>Track every rupee. Master your month-end savings.</h1>
+        <p class="auth-subtitle">
+          A simple, private monthly expense tracker powered by your device's local database.
+          See where you spend the most, monitor your budget, and hit your savings goals.
+        </p>
+        <ul class="auth-features">
+          <li><span>📊</span> Visual category &amp; daily spending charts</li>
+          <li><span>🏆</span> Automatic month-end top spend &amp; savings report</li>
+          <li><span>🔒</span> Secure login &amp; 100% local IndexedDB storage</li>
+          <li><span>📱</span> Works seamlessly on mobile, tablet &amp; desktop</li>
+        </ul>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" id="tab-login" data-auth-tab="login" role="tab" aria-selected="true">Log In</button>
+          <button type="button" class="auth-tab" id="tab-register" data-auth-tab="register" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <div id="auth-error" class="alert-error" hidden></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Log In to Dashboard</button>
+          <p class="auth-hint">New here? Switch to <strong>Create Account</strong> above to get started in 10 seconds.</p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="auth-form" hidden novalidate>
+          <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" placeholder="e.g. Aarav Sharma" required autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-currency">Currency</label>
+              <select id="reg-currency">
+                <option value="₹">₹ (INR)</option>
+                <option value="$">$ (USD)</option>
+                <option value="€">€ (EUR)</option>
+                <option value="£">£ (GBP)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="reg-income">Monthly Income</label>
+              <input type="number" id="reg-income" value="50000" min="0" step="500" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password (min 6 chars)</label>
+            <input type="password" id="reg-password" placeholder="Create a strong password" required autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Create Account &amp; Start</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <span class="logo-mark">S</span>
+          <span class="logo-text">SpendWise</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="overview">
+          <span class="nav-icon">🏠</span>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-view="expenses">
+          <span class="nav-icon">🧾</span>
+          <span>Expenses</span>
+        </button>
+        <button type="button" class="nav-item" data-view="report">
+          <span class="nav-icon">📊</span>
+          <span>Month-End Report</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings &amp; Data</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="sidebar-avatar">U</div>
+          <div class="user-meta">
+            <strong id="sidebar-user-name">User</strong>
+            <span id="sidebar-user-email">user@example.com</span>
+          </div>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-block logout-btn">
+          <span>🚪</span> Log Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <span class="logo-mark sm">S</span>
+          </div>
+          <div>
+            <h2 id="page-title" class="page-title">Overview</h2>
+            <p id="page-subtitle" class="page-subtitle">Your monthly spending &amp; savings snapshot</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="month-picker" aria-label="Select Month">
+            <button type="button" id="prev-month-btn" class="icon-btn" title="Previous Month" aria-label="Previous Month">‹</button>
+            <input type="month" id="month-input" class="month-input" aria-label="Month" />
+            <button type="button" id="next-month-btn" class="icon-btn" title="Next Month" aria-label="Next Month">›</button>
+          </div>
+
+          <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle Dark Mode" aria-label="Toggle Theme">🌙</button>
+
+          <button type="button" id="open-add-expense-btn" class="btn btn-primary">
+            <span>+</span> <span class="btn-label-desktop">Add Expense</span>
+          </button>
+
+          <button type="button" id="mobile-logout-btn" class="icon-btn mobile-only" title="Log Out" aria-label="Log Out">🚪</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- ========== VIEW 1: OVERVIEW ========== -->
+        <section id="view-overview" class="view-section">
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Monthly Income</span>
+                <span class="kpi-badge kpi-badge-neutral">Income</span>
+              </div>
+              <div class="kpi-value" id="kpi-income">₹0</div>
+              <div class="kpi-foot" id="kpi-income-foot">Tap Settings to adjust</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Spent</span>
+                <span class="kpi-badge" id="kpi-budget-badge">0% of budget</span>
+              </div>
+              <div class="kpi-value" id="kpi-spent">₹0</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="kpi-budget-bar" style="width: 0%"></div>
+              </div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Net Savings</span>
+                <span class="kpi-badge" id="kpi-savings-badge">On Track</span>
+              </div>
+              <div class="kpi-value" id="kpi-savings">₹0</div>
+              <div class="kpi-foot" id="kpi-savings-foot">Remaining from income</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Savings Rate</span>
+                <span class="kpi-badge kpi-badge-info" id="kpi-goal-badge">Goal: 25%</span>
+              </div>
+              <div class="kpi-value" id="kpi-rate">0%</div>
+              <div class="kpi-foot" id="kpi-tx-count">0 transactions this month</div>
+            </article>
+          </div>
+
+          <!-- Month-End Highlights Strip -->
+          <div class="highlights-grid">
+            <div class="highlight-card">
+              <div class="highlight-icon">🏆</div>
+              <div>
+                <span class="highlight-label">Spent Most On</span>
+                <strong class="highlight-title" id="hl-top-category">—</strong>
+                <span class="highlight-sub" id="hl-top-category-sub">No expenses yet</span>
+              </div>
+            </div>
+            <div class="highlight-card">
+              <div class="highlight-icon">🧾</div>
+              <div>
+                <span class="highlight-label">Biggest Single Expense</span>
+                <strong class="highlight-title" id="hl-biggest-exp">—</strong>
+                <span class="highlight-sub" id="hl-biggest-exp-sub">Add an expense to track</span>
+              </div>
+            </div>
+            <div class="highlight-card">
+              <div class="highlight-icon">🎯</div>
+              <div>
+                <span class="highlight-label">Savings Goal Status</span>
+                <strong class="highlight-title" id="hl-goal-status">—</strong>
+                <span class="highlight-sub" id="hl-goal-sub">Set your target in Settings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <h3>Spending by Category</h3>
+                <span class="card-subtitle">Where your money went</span>
+              </div>
+              <div id="donut-chart-container" class="chart-container"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3>Daily Spending Trend</h3>
+                <span class="card-subtitle">Day-by-day activity</span>
+              </div>
+              <div id="daily-chart-container" class="chart-container"></div>
+            </article>
+          </div>
+
+          <!-- Recent Expenses -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Recent Expenses</h3>
+                <span class="card-subtitle">Latest transactions this month</span>
+              </div>
+              <div class="card-header-actions">
+                <button type="button" id="seed-demo-btn" class="btn btn-secondary btn-sm">Load Sample Data</button>
+                <button type="button" id="view-all-expenses-btn" class="btn btn-ghost btn-sm">View All →</button>
+              </div>
+            </div>
+            <div id="recent-expenses-list" class="recent-list"></div>
+          </article>
+        </section>
+
+        <!-- ========== VIEW 2: EXPENSES LEDGER ========== -->
+        <section id="view-expenses" class="view-section" hidden>
+          <article class="card">
+            <div class="filters-bar">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="search" id="filter-search" placeholder="Search expenses by title or notes..." />
+              </div>
+              <select id="filter-category" aria-label="Filter by category">
+                <option value="ALL">All Categories</option>
+              </select>
+              <select id="filter-payment" aria-label="Filter by payment method">
+                <option value="ALL">All Payments</option>
+              </select>
+              <select id="filter-sort" aria-label="Sort expenses">
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="amount-desc">Highest Amount</option>
+                <option value="amount-asc">Lowest Amount</option>
+              </select>
+            </div>
+
+            <div class="ledger-summary" id="ledger-summary"></div>
+
+            <div class="table-responsive">
+              <table class="expenses-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Expense</th>
+                    <th>Category</th>
+                    <th>Payment</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-table-body"></tbody>
+              </table>
+            </div>
+
+            <div id="expenses-mobile-cards" class="mobile-expense-cards"></div>
+          </article>
+        </section>
+
+        <!-- ========== VIEW 3: MONTH-END REPORT ========== -->
+        <section id="view-report" class="view-section" hidden>
+          <div class="report-actions-bar no-print">
+            <div>
+              <h3>Month-End Financial Summary</h3>
+              <p class="card-subtitle">Complete breakdown of what you spent most on &amp; what you saved</p>
+            </div>
+            <div class="card-header-actions">
+              <button type="button" id="export-csv-btn" class="btn btn-secondary">📥 Export CSV</button>
+              <button type="button" id="print-report-btn" class="btn btn-primary">🖨️ Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div id="month-end-report-content" class="report-grid"></div>
+        </section>
+
+        <!-- ========== VIEW 4: SETTINGS & DATA ========== -->
+        <section id="view-settings" class="view-section" hidden>
+          <div class="settings-grid">
+            <article class="card">
+              <div class="card-header">
+                <h3>Monthly Budget &amp; Income</h3>
+                <span class="card-subtitle" id="settings-month-label">For selected month</span>
+              </div>
+              <form id="budget-settings-form" class="settings-form">
+                <div class="form-group">
+                  <label for="set-income">Monthly Income</label>
+                  <input type="number" id="set-income" min="0" step="100" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-budget">Monthly Spending Budget</label>
+                  <input type="number" id="set-budget" min="0" step="100" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-goal">Monthly Savings Goal</label>
+                  <input type="number" id="set-goal" min="0" step="100" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Monthly Targets</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h3>Profile &amp; Preferences</h3>
+                <span class="card-subtitle">Your local account settings</span>
+              </div>
+              <form id="profile-settings-form" class="settings-form">
+                <div class="form-group">
+                  <label for="set-fullname">Full Name</label>
+                  <input type="text" id="set-fullname" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-currency">Preferred Currency</label>
+                  <select id="set-currency">
+                    <option value="₹">₹ (Indian Rupee)</option>
+                    <option value="$">$ (US Dollar)</option>
+                    <option value="€">€ (Euro)</option>
+                    <option value="£">£ (British Pound)</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Update Profile</button>
+              </form>
+            </article>
+
+            <article class="card settings-full-card">
+              <div class="card-header">
+                <h3>Local Database &amp; Backup</h3>
+                <span class="card-subtitle">All data is stored locally in your browser's IndexedDB</span>
+              </div>
+              <div class="data-actions">
+                <button type="button" id="settings-seed-btn" class="btn btn-secondary">✨ Load Sample Month Data</button>
+                <button type="button" id="export-json-btn" class="btn btn-secondary">💾 Export JSON Backup</button>
+                <label class="btn btn-secondary file-upload-btn">
+                  📂 Import JSON Backup
+                  <input type="file" id="import-json-input" accept=".json,application/json" hidden />
+                </label>
+                <button type="button" id="clear-data-btn" class="btn btn-danger">🗑️ Clear All My Expenses</button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mobile-nav-item active" data-view="overview">
+        <span>🏠</span>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="expenses">
+        <span>🧾</span>
+        <span>Expenses</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="report">
+        <span>📊</span>
+        <span>Report</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-view="settings">
+        <span>⚙️</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== ADD / EDIT EXPENSE MODAL ==================== -->
+  <div id="expense-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Expense</h3>
+        <button type="button" id="close-modal-btn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <form id="expense-form" class="modal-form">
+        <input type="hidden" id="exp-id" />
+        <div class="form-group">
+          <label for="exp-title">Expense Title</label>
+          <input type="text" id="exp-title" placeholder="e.g. Groceries, Rent, Coffee" required maxlength="80" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exp-amount">Amount (<span id="modal-currency">₹</span>)</label>
+            <input type="number" id="exp-amount" placeholder="0" min="0.01" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="exp-date">Date</label>
+            <input type="date" id="exp-date" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exp-category">Category</label>
+            <select id="exp-category" required></select>
+          </div>
+          <div class="form-group">
+            <label for="exp-payment">Payment Method</label>
+            <select id="exp-payment" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="exp-notes">Notes (optional)</label>
+          <input type="text" id="exp-notes" placeholder="Any extra details..." maxlength="200" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-modal-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-expense-btn">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script defer src="js/db.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/demo.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
